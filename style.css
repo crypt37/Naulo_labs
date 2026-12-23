@@ -58,7 +58,12 @@ header .wrap{display:flex;min-height:76px;align-items:center;justify-content:spa
 .hero.small .wrap{min-height:clamp(380px,48vw,480px);padding-block:48px 96px}
 .hero.small h1{font-size:clamp(42px,5.4vw,74px)}
 .weave{position:absolute;right:clamp(18px,4vw,48px);bottom:24px;display:inline-flex;min-height:46px;align-items:center;gap:9px;padding:4px 20px 0;border:0;border-radius:99px;background:#fff;color:var(--ink);font:650 16px/1 var(--font);cursor:pointer;box-shadow:0 8px 24px -8px rgba(35,44,82,.6)}
-.weave:hover .ic{rotate:-90deg}.weave .ic{transition:rotate .3s}
+/* the button is a loom shuttle: the wooden boat that carries the thread across the cloth */
+.shuttle{position:absolute;right:clamp(18px,4vw,48px);bottom:26px;width:156px;height:44px;padding:0;border:0;border-radius:99px;background:none;cursor:pointer}
+.shuttle svg{position:relative;display:block;filter:drop-shadow(0 4px 6px rgba(35,44,82,.45));transition:transform .25s}
+.shuttle:hover svg{transform:translateX(-6px)}
+.shuttle::before{content:"";position:absolute;left:calc(100% - 8px);top:21px;width:100vw;height:2px;background:var(--sand)} /* thread trailing behind it */
+.shuttle:focus-visible{outline:3px solid #fff;border-radius:99px;box-shadow:0 0 0 7px var(--ink)}
 @media(max-width:900px){
   .hero{padding-bottom:300px}
   .hero canvas{inset:auto 0 0;height:300px}

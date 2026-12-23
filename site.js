@@ -167,7 +167,11 @@ function cloth(cv){
     const b=cv.getBoundingClientRect(),px=(e.clientX-b.left)/S,py=(e.clientY-b.top)/S;
     rest=performance.now()+1500;touch(px,py);
   });
-  host.querySelector('.weave')?.addEventListener('click',()=>{seed=Math.random()*2**32|0;start(!still.matches)});
+  host.querySelector('.shuttle')?.addEventListener('click',e=>{
+    seed=Math.random()*2**32|0;start(!still.matches);
+    const b=e.currentTarget,far=b.offsetLeft-starts(0)*S-12;
+    if(!still.matches&&far>0)b.animate([{translate:0},{translate:`${-far}px`},{translate:0}],{duration:1400,iterations:3,easing:'ease-in-out'}); // thrown back and forth while the cloth weaves
+  });
 }
 document.querySelectorAll('canvas[data-cloth]').forEach(cloth);
 

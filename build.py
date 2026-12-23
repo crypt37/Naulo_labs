@@ -132,7 +132,6 @@ def page(slug, title, desc, body):
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   {MARK}
   <symbol id="go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-  <symbol id="again" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></symbol>
 </svg>
 <a class="hide" href="#main">Skip to content</a>
 <header>
@@ -165,7 +164,7 @@ def page(slug, title, desc, body):
 
 def build():
     values = {"PADHAIHUB": PADHAIHUB, "AXIS": AXIS, "EMAIL": escape(CONTACT["Email"]),
-              "CONTACT_ROWS": contact_rows(), "GO": icon("go"), "AGAIN": icon("again")}
+              "CONTACT_ROWS": contact_rows(), "GO": icon("go")}
     for src in sorted((ROOT / "src").glob("*.html")):
         title, desc, body = src.read_text().split("\n", 2)
         body = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m[1]], body)
