@@ -3,8 +3,8 @@ canvas{position:absolute;display:block}
 .post{position:relative;overflow:hidden;width:1080px;height:1350px;padding:84px}
 .post h1{font-size:124px;margin-top:64px;max-width:9.4em}
 .mist{background:var(--mist)}.navy{background:var(--ink);color:#fff}
-.bluep{background:linear-gradient(160deg,var(--blue),var(--blue-deep));color:#fff}
-.sand{background:var(--honey)}
+.bluep{background:var(--accent);color:#fff}
+.sand{background:var(--sand)}
 .post .name{font-size:46px;gap:22px}.post .name img{width:88px;height:88px;border-radius:22px}
 .post.bluep h1{margin-top:40px;font-size:96px}
 .post .phones{gap:44px;margin-top:62px}.post .phone{width:376px;border-width:11px;border-radius:54px}
@@ -30,8 +30,8 @@ canvas{position:absolute;display:block}
 .card li+li{margin-top:.6mm}
 .fly{position:relative;overflow:hidden;width:210mm;height:296.8mm;background:#fff;font-size:15px;line-height:1.42}
 .fly .hd{display:grid;grid-template-columns:1fr 1fr;height:500px;padding-left:52px;overflow:hidden}
-.fly.bluep{background:#fff;color:var(--ink)}.bluep .hd{background:linear-gradient(160deg,var(--blue),var(--blue-deep));color:#fff}
-.fly.sand,.fly.mist{background:#fff}.sand .hd{background:var(--honey)}.mist .hd{background:var(--mist)}
+.fly.bluep{background:#fff;color:var(--ink)}.bluep .hd{background:var(--accent);color:#fff}
+.fly.sand,.fly.mist{background:#fff}.sand .hd{background:var(--sand)}.mist .hd{background:var(--mist)}
 .fly .hd>div:first-child{align-self:center}.fly h1{font-size:48px;margin-top:26px}.fly .hd p:last-child{margin-top:18px;font-size:19px}
 .fly .vis{position:relative;padding:44px 40px 0 34px}
 .fly .phones{gap:14px}.fly .phone{width:148px;border-width:5px;border-radius:24px}

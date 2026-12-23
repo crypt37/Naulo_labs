@@ -1,15 +1,13 @@
 // Woven cloth: every row is built from Dhaka-style bands (diamonds, zigzags, teeth, crosses).
 // Each load picks a new seed, so each visit gets a new pattern.
 {
-const COLORS=['#34416f','#fbf8f1','#ecd6a4','#7f9fce','#dba99b','#a9c3de',
-  '#232c52','#6b8bc0',                                                 // data-word: letter edge, and what replaces navy around it
-  '#c08a35','#232c52','#3d63ad','#123f38','#23786b','#4c2352','#86498a'];// data-word: gold, then a dark and a mid thread each of blue, green, plum
+const COLORS=['#232c52','#ffffff','#ecd6a4','#3a5a9b','#a9c3de','#dbe6f2']; // navy, white, sand, blue, sky, mist: the brand palette
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
-function pattern(seed,rows){
+function pattern(seed,rows,colors=[0,1,2,3,4]){
   const r=rng(seed),pick=a=>a[r()*a.length|0],out=[];
-  const shuffled=()=>{const a=[0,1,2,3,4,5];for(let i=5;i;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+  const shuffled=()=>{const a=[...colors];for(let i=a.length-1;i;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return[...a,a[0]].slice(0,5).concat(a[2])};
   const P=pick([32,40,48]);
   const tri=(x,p)=>{x=((x%p)+p)%p;return Math.min(x,p-x)};           // 0 at the edge, p/2 in the middle
   const kinds={
@@ -28,7 +26,7 @@ function pattern(seed,rows){
   return out;
 }
 
-// data-word: maps the word onto the cloth: 1 inside a letter, 2 on its edge. The edge is the only navy outline there, so it stays readable.
+// data-word: maps the word onto the cloth: 1 inside a letter, 2 on its edge. The edge is always navy and the cloth behind it light, so it stays readable.
 function stitch(word,cols,rows){
   const k=4,c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});c.width=cols*k;c.height=rows*k;
   const font=n=>g.font=`750 ${n}px "Anek Devanagari",sans-serif`;
@@ -67,20 +65,20 @@ function cloth(cv){
     if(row<rows)weave(Math.ceil(cols*rows*.6*dt/4200));               // last 60% finishes in about 4s
     for(const[k,v]of hot){
       const x=k%4096,y=k/4096|0,left=v-dt/900;
-      if(woven(x,y)){const c=bands[y](x);cell(x,y,c);if(left>0)cell(x,y,(c+2)%6,Math.min(1,left*1.6))}
+      if(woven(x,y)){const c=bands[y](x);cell(x,y,c);if(left>0)cell(x,y,(c+2)%5,Math.min(1,left*1.6))}
       left>0?hot.set(k,left):hot.delete(k);
     }
     if(row<rows||hot.size)go();
   }
   const go=()=>{if(!raf)raf=requestAnimationFrame(frame)};
   let turn=Math.random()*3|0;
-  const dress=()=>{ // the letters' own pattern: zigzags or diamonds small enough for the strokes, in the next colour family
-    const d=9+2*(++turn%3),c=[d,d+1,d,8],P=12,tri=v=>Math.min(v%P,P-v%P),dia=turn&1;
+  const dress=()=>{ // the letters' own pattern: zigzags or diamonds small enough for the strokes, in the next mix of brand colours
+    const c=[[0,3,0,2],[3,0,3,4],[0,2,0,0]][++turn%3],P=12,tri=v=>Math.min(v%P,P-v%P),dia=turn&1;
     own=(x,y)=>c[((dia?tri(x)+tri(y):y+tri(x))/2|0)%4];
   };
   function start(animate){
-    bands=pattern(seed,rows);
-    if(word){dress();const ink=stitch(word,cols,rows);plain=bands.map(f=>x=>f(x)||7);bands=plain.map((f,y)=>x=>{const k=ink[y*cols+x];return k===2?6:k?own(x,y):f(x)});threads=[...ink.keys()].filter(i=>ink[i])}
+    bands=pattern(seed,rows,word?[1,2,4,5]:undefined);                   // only light threads behind a word
+    if(word){dress();const ink=stitch(word,cols,rows);plain=bands;bands=plain.map((f,y)=>x=>{const k=ink[y*cols+x];return k===2?0:k?own(x,y):f(x)});threads=[...ink.keys()].filter(i=>ink[i])}
     row=col=0;hot.clear();warp();
     weave(animate?cols*rows*.4:1e9);                                   // never blank, even before the first frame
     if(row<rows)go();

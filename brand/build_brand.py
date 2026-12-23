@@ -14,7 +14,7 @@ from build import AXIS, CONTACT, LOWER, NAME, PADHAIHUB, PERSON, SITE_URL, UPPER
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 WORDS = json.loads((HERE / "src/wordmark.json").read_text())
-INK, SKY, SAND, CREAM = "#232c52", "#a9c3de", "#ecd6a4", "#fbf8f1"
+INK, BLUE, SKY, SAND = "#232c52", "#3a5a9b", "#a9c3de", "#ecd6a4"
 for d in ("logo", "social", "print"):
     (HERE / d).mkdir(exist_ok=True)
 
@@ -32,7 +32,7 @@ def word(key, x, y, h, color):
 def svg(w, h, body):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.3f} {h:.3f}" width="{w*20:.0f}" height="{h*20:.0f}" role="img" aria-label="{NAME}">{body}</svg>'
 
-SCHEMES = {"color": (INK, SKY, SAND, INK), "reversed": (CREAM, "#7f9fce", "#dba99b", "#ffffff"),
+SCHEMES = {"color": (INK, SKY, SAND, INK), "reversed": (BLUE, SKY, SAND, "#ffffff"),
            "navy": (INK, None, None, INK), "white": ("#ffffff", None, None, "#ffffff")}
 LOGOS = {}
 for name, (n, up, lo, text) in SCHEMES.items():
