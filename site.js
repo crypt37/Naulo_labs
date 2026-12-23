@@ -1,13 +1,24 @@
 // Woven cloth: every row is built from Dhaka-style bands (diamonds, zigzags, teeth, crosses).
 // Each load picks a new seed, so each visit gets a new pattern.
 {
-const COLORS=['#232c52','#ffffff','#ecd6a4','#3a5a9b','#a9c3de','#dbe6f2']; // navy, white, sand, blue, sky, mist: the brand palette
+const COLORS=['#232c52','#ffffff','#ecd6a4','#3a5a9b','#a9c3de','#dbe6f2', // navy, white, sand, blue, sky, mist: the brand palette
+  '#dba99b','#9cc5b0','#b9a5d0'];                                       // clay, sage, lilac: accent threads, never the main colour
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
-function pattern(seed,rows,colors=[0,1,2,3,4]){
+// lead: colours that show up most. rest: colours that support them. grounds: what a band sits on, repeated to make it more likely.
+const DARK={lead:[0,3],rest:[1,2,4],grounds:[0,0,0,3,3,3,1,2,4]},LIGHT={lead:[4],rest:[1,2,5],grounds:[4,4,4,5,5,1,2]};
+const HOOK=['11111110','00000010','01111010','01001010','01000010','01111110','00000000'];
+function pattern(seed,rows,{lead,rest,grounds}=DARK){
   const r=rng(seed),pick=a=>a[r()*a.length|0],out=[];
-  const shuffled=()=>{const a=[...colors];for(let i=a.length-1;i;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return[...a,a[0]].slice(0,5).concat(a[2])};
+  const paint=()=>{ // c[0] is the ground and c[1] the main shape, so one of them is always a lead colour
+    const g=pick(grounds),a=[...lead,...rest].filter(c=>c!==g);
+    for(let i=a.length-1;i;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
+    if(!lead.includes(g)){const k=a.indexOf(pick(lead));[a[0],a[k]]=[a[k],a[0]]}
+    const c=[g,...a,g].slice(0,5).concat(a[1]);
+    if(r()<.4)c[pick([2,3])]=pick([6,7,8]);
+    return c;
+  };
   const P=pick([32,40,48]);
   const tri=(x,p)=>{x=((x%p)+p)%p;return Math.min(x,p-x)};           // 0 at the edge, p/2 in the middle
   const kinds={
@@ -16,12 +27,20 @@ function pattern(seed,rows,colors=[0,1,2,3,4]){
     zig(c){return[9,(x,y)=>c[((y+tri(x,12))/2|0)%4]]},
     teeth(c){return[5,(x,y)=>tri(x,10)>y?c[0]:c[1]]},
     cross(c){return[9,(x,y)=>{const a=8-tri(x,16),b=Math.abs(y-4);return(a<1&&b<4)||(b<1&&a<4)?c[1]:a+b<3?c[2]:tri(x+8,16)>6&&b<2?c[3]:c[0]}]},
+    temple(c){return[10,(x,y)=>{const t=(tri(x,24)>>1)+(y>>1);return t>8?c[3]:t>7?c[2]:t>5?c[1]:c[0]}]},               // stepped roofs
+    drum(c){return[11,(x,y)=>{const a=10-tri(x,20),b=Math.abs(y-5);return a<b-1?c[2]:a<=b?c[1]:tri(x,20)+b<3?c[3]:c[0]}]}, // damaru, two triangles meeting
+    star(c){return[13,(x,y)=>{const a=12-tri(x,24),b=Math.abs(y-6);return a+b<3?c[2]:Math.max(a,b)<5&&a+b<8||a+b<7?c[1]:tri(x,24)+b<3?c[3]:c[0]}]},
+    lattice(c){return[13,(x,y)=>{const v=tri(x,12)+tri(y,12);return v===6?c[1]:v<2?c[2]:v>10?c[3]:c[0]}]},
+    himal(c){const snow=[1,2,4].find(v=>v!==c[0]&&v!==c[1]);return[12,(x,y)=>{const f=11-tri(x,30)*.72,b=11-tri(x+15,30)*.46;return y>=f?(y<4+tri(x,2)?snow:c[1]):y>=b?c[2]:c[0]}]}, // snow-capped peaks
+    hook(c){return[7,(x,y)=>HOOK[y][x%8]>0?c[1]:c[0]]},
     stripe(c){return[2,(x,y)=>c[y]]},
+    bead(c){return[3,(x,y)=>y===1&&x>>1&1?c[1]:c[0]]},
   };
-  let last='';
+  const names=['diamond','diamond','diamond','zig','teeth','cross','temple','drum','star','lattice','himal','hook'];
+  let last=[];
   while(out.length<rows){
-    let k;do k=pick(['diamond','diamond','zig','cross','teeth']);while(k===last);last=k;
-    for(const n of[k,'stripe']){const[h,f]=kinds[n](shuffled());for(let y=0;y<h;y++)out.push(x=>f(x,y))}
+    let k;do k=pick(names);while(last.includes(k));last=[k,last[0]];
+    for(const n of[k,pick(['stripe','stripe','bead'])]){const[h,f]=kinds[n](paint());for(let y=0;y<h;y++)out.push(x=>f(x,y))}
   }
   return out;
 }
@@ -71,13 +90,14 @@ function cloth(cv){
     if(row<rows||hot.size)go();
   }
   const go=()=>{if(!raf)raf=requestAnimationFrame(frame)};
-  let turn=Math.random()*3|0;
-  const dress=()=>{ // the letters' own pattern: zigzags or diamonds small enough for the strokes, in the next mix of brand colours
-    const c=[[0,3,0,2],[3,0,3,4],[0,2,0,0]][++turn%3],P=12,tri=v=>Math.min(v%P,P-v%P),dia=turn&1;
-    own=(x,y)=>c[((dia?tri(x)+tri(y):y+tri(x))/2|0)%4];
+  let turn=Math.random()*30|0;
+  const dress=()=>{ // the letters' own pattern: motifs small enough for the strokes. Two brand mixes, then one with an accent thread
+    const m=++turn,c=[[0,3,0,2],[3,0,3,4],[0,3,0,6],[0,2,0,0],[3,0,3,2],[0,3,0,7]][m%6],P=12,tri=v=>Math.min(v%P,P-v%P);
+    const f=[(x,y)=>(y+tri(x))/2,(x,y)=>(tri(x)+tri(y))/2,(x,y)=>(x+y)/2,(x,y)=>Math.abs(tri(x)-tri(y))/2,(x,y)=>(x/3&1)+(y/3&1)*2][m%5];
+    own=(x,y)=>c[(f(x,y)|0)%4];
   };
   function start(animate){
-    bands=pattern(seed,rows,word?[1,2,4,5]:undefined);                   // only light threads behind a word
+    bands=pattern(seed,rows,word?LIGHT:DARK);                            // only light threads behind a word
     if(word){dress();const ink=stitch(word,cols,rows);plain=bands;bands=plain.map((f,y)=>x=>{const k=ink[y*cols+x];return k===2?0:k?own(x,y):f(x)});threads=[...ink.keys()].filter(i=>ink[i])}
     row=col=0;hot.clear();warp();
     weave(animate?cols*rows*.4:1e9);                                   // never blank, even before the first frame
