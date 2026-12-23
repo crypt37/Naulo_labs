@@ -1,0 +1,9 @@
+# private notes, this repo is public
+LAUNCH.md
+
+# rebuilt by build.py
+dist/
+
+.claude/
+__pycache__/
+.DS_Store

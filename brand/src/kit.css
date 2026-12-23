@@ -1,0 +1,46 @@
+body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+canvas{position:absolute;display:block}
+.post{position:relative;overflow:hidden;width:1080px;height:1350px;padding:84px}
+.post h1{font-size:124px;margin-top:64px;max-width:9.4em}
+.mist{background:var(--mist)}.navy{background:var(--ink);color:#fff}
+.bluep{background:linear-gradient(160deg,var(--blue),var(--blue-deep));color:#fff}
+.sand{background:var(--honey)}
+.post .name{font-size:46px;gap:22px}.post .name img{width:88px;height:88px;border-radius:22px}
+.post.bluep h1{margin-top:40px;font-size:96px}
+.post .phones{gap:44px;margin-top:62px}.post .phone{width:376px;border-width:11px;border-radius:54px}
+.post .bar{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:center;padding:38px 84px;background:#fff;color:var(--ink);font-size:34px}
+.post.sand h1{margin-top:36px;font-size:112px}
+.zoom{zoom:1.38;margin:30px auto 0;width:420px}.zoom .note{margin-top:8px;font-size:12px}
+.post ul{margin-top:60px;font-size:52px;font-weight:600;line-height:1.2}
+.post li{padding:26px 0;border-top:3px solid rgba(255,255,255,.3)}
+.name5 .panel{position:absolute;inset:270px 120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:var(--mist);text-align:center}
+.panel b{font-size:300px;font-weight:750;line-height:1.05;padding-top:50px}.panel p{font-size:56px;font-weight:550;margin-bottom:46px}
+.post.story{height:1920px;padding:220px 84px}.story h1{font-size:136px}.story .two{display:flex;gap:60px;margin-top:64px}
+.post.og{width:1200px;height:630px;padding:70px}.og h1{font-size:88px;margin-top:62px;max-width:7.4em}
+.post.fb{width:1640px;height:624px}.plate{position:absolute;inset:122px 330px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;background:var(--mist)}.plate p{font-size:44px;font-weight:600}
+.post.li{width:1128px;height:191px;padding:0 0 0 250px;display:flex;align-items:center}.li h1{margin:0;font-size:44px;max-width:9.5em}
+.card{position:relative;overflow:hidden;width:96mm;height:60mm;break-after:page;background:var(--mist)}
+.card:last-of-type{break-after:auto}
+.card .in{position:absolute;inset:9mm 9mm}
+.card.front .in{display:grid;place-items:center;bottom:22mm}
+.card.back{background:#fff}.card.back .in{right:21mm;display:flex;flex-direction:column}
+.card .who{font-size:15pt;font-weight:700;line-height:1.15}.card .ttl{font-size:9pt;color:var(--ink-2)}
+.card ul{margin-top:auto;font-size:8.5pt;line-height:1.5}
+.card .todo,.fly .todo{padding:1px 5px 0;border-width:1px;border-radius:3px;font-size:.92em;line-height:1.2}
+.card li+li{margin-top:.6mm}
+.fly{position:relative;overflow:hidden;width:210mm;height:296.8mm;background:#fff;font-size:15px;line-height:1.42}
+.fly .hd{display:grid;grid-template-columns:1fr 1fr;height:500px;padding-left:52px;overflow:hidden}
+.fly.bluep{background:#fff;color:var(--ink)}.bluep .hd{background:linear-gradient(160deg,var(--blue),var(--blue-deep));color:#fff}
+.fly.sand,.fly.mist{background:#fff}.sand .hd{background:var(--honey)}.mist .hd{background:var(--mist)}
+.fly .hd>div:first-child{align-self:center}.fly h1{font-size:48px;margin-top:26px}.fly .hd p:last-child{margin-top:18px;font-size:19px}
+.fly .vis{position:relative;padding:44px 40px 0 34px}
+.fly .phones{gap:14px}.fly .phone{width:148px;border-width:5px;border-radius:24px}
+.fly .month{zoom:.8}.fly .month .note{margin-top:8px;font-size:14px}.fly .slip,.fly .phone{box-shadow:none}.fly .vis:has(.month){padding-top:28px}
+.fly .pts{display:grid;grid-template-columns:1fr 1fr;gap:34px 44px;padding:46px 52px 0;font-size:17px;color:var(--ink-2)}
+.fly .pts b{display:block;margin-bottom:3px;font-size:22px;line-height:1.25;color:var(--ink)}
+.fly .foot{position:absolute;inset:auto 52px 76px;display:flex;gap:22px;align-items:center;padding-top:24px;border-top:2px solid var(--ink)}
+.fly .qr{width:112px;height:112px;flex:none}.fly .go{flex:1}.fly .go b{font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+.fly .us{flex:none}.fly .us{max-width:270px}.fly .us ul{display:grid;justify-items:start;gap:1px;margin-top:10px;font-size:14px}
+.post.navy h1{font-size:96px;max-width:none}
+.post.launch h1{font-size:158px;max-width:none}.post.story h1{font-size:158px;max-width:none}.post.og h1{font-size:104px;max-width:none}.post.li h1{font-size:62px;max-width:none}.plate p{font-size:52px}
+.fly .hd>div:first-child{padding-right:28px}
