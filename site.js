@@ -46,10 +46,10 @@ function pattern(seed,rows,{lead,rest,grounds}=DARK){
 }
 
 // data-word: maps the word onto the cloth: 1 inside a letter, 2 on its edge. The edge is always navy and the cloth behind it light, so it stays readable.
-function stitch(word,cols,rows){
+function stitch(word,cols,rows,wide=76,tall=58){
   const k=4,c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});c.width=cols*k;c.height=rows*k;
   const font=n=>g.font=`750 ${n}px "Anek Devanagari",sans-serif`;
-  font(100);let m=g.measureText(word);const size=Math.min(76*cols*k/m.width,58*rows*k/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));
+  font(100);let m=g.measureText(word);const size=Math.min(wide*cols*k/m.width,tall*rows*k/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));
   font(size);m=g.measureText(word);
   g.fillText(word,(c.width-m.width)/2,(c.height+m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
   const px=g.getImageData(0,0,c.width,c.height).data,ink=new Uint8Array(cols*rows);
@@ -61,8 +61,8 @@ function stitch(word,cols,rows){
 }
 
 function cloth(cv){
-  const kind=cv.dataset.cloth,strip=kind==='strip',hero=kind==='hero',word=cv.dataset.word,g=cv.getContext('2d');
-  let seed=+cv.dataset.seed||Math.random()*2**32|0,W,H,S,cols,rows,bands,edge,row,col,raf=0,hot=new Map,prev=0,plain,threads,own;
+  const kind=cv.dataset.cloth,strip=kind==='strip',hero=kind==='hero',word=cv.dataset.word,hole=cv.dataset.hole,g=cv.getContext('2d');
+  let seed=+cv.dataset.seed||Math.random()*2**32|0,W,H,S,cols,rows,bands,edge,row,col,raf=0,hot=new Map,prev=0,plain,threads,own,gaps,roam=false;
   const starts=y=>{ // first woven column of a row: stepped border on desktop, full width otherwise
     if(!edge||y>=rows-11)return 0;
     const t=y%24;return edge+Math.min(t,24-t);
@@ -73,23 +73,35 @@ function cloth(cv){
     g.fillStyle='rgba(255,255,255,.2)';g.fillRect(x*S+((y&1)?0:S/2),y*S+1,S/2,1.5); // light catching each thread
     g.fillStyle='rgba(35,44,82,.07)';g.fillRect(x*S+((y&1)?S-1:S/2-1),y*S,1,S);g.globalAlpha=1;
   };
+  const bare=(x,y)=>{g.clearRect(x*S,y*S,S,S);g.fillStyle='rgba(52,65,111,.3)';g.fillRect(x*S+S/2,y*S,1,S)}; // loom thread with nothing woven on it
   const woven=(x,y)=>x>=starts(y)&&x<cols&&y>=0&&(y<row||y===row&&x<col);
   function warp(){ // loom threads waiting for the weave
     g.clearRect(0,0,W,H);g.fillStyle='rgba(52,65,111,.22)';
     for(let x=starts(0);x<cols;x++)g.fillRect(x*S+S/2,0,1,H);
   }
-  const weave=n=>{while(n-->0&&row<rows){if(col<starts(row))col=starts(row);cell(col,row,bands[row](col));if(++col>=cols){col=0;row++}}};
+  const weave=n=>{while(n-->0&&row<rows){if(col<starts(row))col=starts(row);const c=bands[row](col);c<0?bare(col,row):cell(col,row,c);if(++col>=cols){col=0;row++}}};
   function frame(t){
     raf=0;const dt=Math.min(50,t-prev||16);prev=t;
     if(row<rows)weave(Math.ceil(cols*rows*.6*dt/4200));               // last 60% finishes in about 4s
+    if(roam&&t>rest)touch(cols*(.5+.42*Math.sin(t/3100)),rows*(.44+.26*Math.sin(t/1300))); // nobody is mending, so the loom tries
     for(const[k,v]of hot){
-      const x=k%4096,y=k/4096|0,left=v-dt/900;
-      if(woven(x,y)){const c=bands[y](x);cell(x,y,c);if(left>0)cell(x,y,(c+2)%5,Math.min(1,left*1.6))}
+      const x=k%4096,y=k/4096|0,c=woven(x,y)?bands[y](x):-1,left=v-dt/(hole?2600:900);
+      if(hole){if(woven(x,y))left>0?cell(x,y,plain[y](x)):c<0?bare(x,y):cell(x,y,c)} // a mended gap holds for a moment, then comes undone
+      else if(woven(x,y)){cell(x,y,c);if(left>0)cell(x,y,(c+2)%5,Math.min(1,left*1.6))}
       left>0?hot.set(k,left):hot.delete(k);
     }
-    if(row<rows||hot.size)go();
+    if(row<rows||hot.size||roam)go();
   }
   const go=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+  let rest=0;
+  const touch=(px,py)=>{px|=0;py|=0;const n=hole?Math.round(cols/18):7;
+    for(let y=-n;y<=n;y++)for(let x=-n;x<=n;x++)if(Math.abs(x)+Math.abs(y)<=n&&woven(px+x,py+y)){
+      const k=(py+y)*4096+px+x;
+      if(!hole)hot.set(k,1);
+      else if(gaps[(py+y)*cols+px+x]&&!(hot.get(k)>.5))hot.set(k,1+Math.random()*.6);
+    }
+    go();
+  };
   let turn=Math.random()*30|0;
   const dress=()=>{ // the letters' own pattern: motifs small enough for the strokes. Two brand mixes, then one with an accent thread
     const m=++turn,c=[[0,3,0,2],[3,0,3,4],[0,3,0,6],[0,2,0,0],[3,0,3,2],[0,3,0,7]][m%6],P=12,tri=v=>Math.min(v%P,P-v%P);
@@ -99,6 +111,11 @@ function cloth(cv){
   function start(animate){
     bands=pattern(seed,rows,word?LIGHT:DARK);                            // only light threads behind a word
     if(word){dress();const ink=stitch(word,cols,rows);plain=bands;bands=plain.map((f,y)=>x=>{const k=ink[y*cols+x];return k===2?0:k?own(x,y):f(x)});threads=[...ink.keys()].filter(i=>ink[i])}
+    if(hole){ // data-hole: the word is left unwoven, and the bottom hangs loose as a fringe
+      const ink=stitch(hole,cols,rows-8,88,80);gaps=new Uint8Array(cols*rows);plain=pattern(seed,rows,{lead:[0,3],rest:[1,2,4],grounds:[0,3]});
+      for(let i=0;i<gaps.length;i++)gaps[i]=(i/cols|0)>rows-9+Math.abs(i%cols%12-6)/2?1:ink[i]||0;
+      bands=plain.map((f,y)=>x=>{const k=gaps[y*cols+x];return k===1?-1:k?0:f(x)});
+    }
     row=col=0;hot.clear();warp();
     weave(animate?cols*rows*.4:1e9);                                   // never blank, even before the first frame
     if(row<rows)go();
@@ -106,12 +123,20 @@ function cloth(cv){
   const fit=()=>{
     const w=cv.clientWidth,h=cv.clientHeight;if(!w||w===W&&h===H)return;
     const first=!W;W=w;H=h;const d=+cv.dataset.scale||Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
-    S=word?Math.max(3,Math.round(W/100)):+cv.dataset.cell||(strip?6:innerWidth>900?8:7);cols=Math.ceil(W/S);rows=Math.ceil(H/S);
+    S=word?Math.max(3,Math.round(W/100)):hole?Math.max(5,Math.min(10,Math.round(W/160))):+cv.dataset.cell||(strip?6:innerWidth>900?8:7);cols=Math.ceil(W/S);rows=Math.ceil(H/S);
     edge=hero&&innerWidth>900?Math.floor(cols*.55):0;
-    start(first&&hero&&!still.matches);
+    start(first&&(hero||hole)&&!still.matches);
   };
   fit();new ResizeObserver(fit).observe(cv);
   if(word)document.fonts.load('750 100px "Anek Devanagari"',word).then(()=>start(false)); // redraw once the Nepali font is in
+  if(hole){
+    document.fonts.load('750 100px "Anek Devanagari"',hole).then(()=>start(!still.matches));
+    let seen=false,paused=false;
+    const b=cv.parentElement.querySelector('button'),play=()=>{roam=seen&&!paused&&!still.matches;if(roam)go()};
+    new IntersectionObserver(([e])=>{seen=e.isIntersecting;play()}).observe(cv);
+    still.addEventListener('change',play);
+    b.addEventListener('click',()=>{paused=!paused;b.textContent=paused?'Play':'Pause';b.ariaLabel=b.textContent+' the weaving';play()});
+  }
   if(word){ // the cloth stays put while the word is pulled out and woven back in, thread by thread, forever
     let seen=false,paused=false,on=false,out=true,at=0,hold=2500,last=0,of;
     const step=t=>{
@@ -135,13 +160,12 @@ function cloth(cv){
     const b=cv.parentElement.querySelector('button');
     b?.addEventListener('click',()=>{paused=!paused;b.title=b.ariaLabel=paused?'Play the weaving':'Pause the weaving';play()});
   }
-  if(!hero)return;
+  if(!hero&&!hole)return;
   const host=cv.parentElement;
   host.addEventListener('pointermove',e=>{
     if(still.matches)return;
-    const b=cv.getBoundingClientRect(),px=(e.clientX-b.left)/S|0,py=(e.clientY-b.top)/S|0;
-    for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++)if(Math.abs(x)+Math.abs(y)<8&&woven(px+x,py+y))hot.set((py+y)*4096+px+x,1);
-    go();
+    const b=cv.getBoundingClientRect(),px=(e.clientX-b.left)/S,py=(e.clientY-b.top)/S;
+    rest=performance.now()+1500;touch(px,py);
   });
   host.querySelector('.weave')?.addEventListener('click',()=>{seed=Math.random()*2**32|0;start(!still.matches)});
 }
