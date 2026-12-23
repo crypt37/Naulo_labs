@@ -2,6 +2,7 @@
 """Builds the site: wraps each src/*.html fragment in the shared header and footer.
 Run `python3 build.py` after editing src/ or the details below."""
 import json
+import os
 import re
 import shutil
 from html import escape
@@ -11,9 +12,11 @@ from urllib.parse import quote
 NAME = "Naulo Labs"
 PADHAIHUB = "https://demo.lineacademy.edu.np/"
 AXIS = "https://axiswork.vercel.app/"
-# Fill these in before publishing. Blank ones show as dashed reminders on the Contact page.
+# Fill these in before publishing. Blank ones show as dashed reminders locally and are left out of dist/
 CONTACT = {"Email": "", "Phone": "", "Office": ""}
 SITE_URL = ""  # e.g. https://naulolabs.com.np (no trailing slash), once the domain is live
+if not SITE_URL and os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"):
+    SITE_URL = "https://" + os.environ["VERCEL_PROJECT_PRODUCTION_URL"]  # Vercel fills in the live domain
 PERSON = {"Name": "", "Title": ""}  # used on the business card and email signature
 
 NAV = [("services", "Services"), ("apps", "Our apps"), ("about", "About"), ("faq", "FAQ")]
@@ -56,7 +59,17 @@ def contact_rows():
 
 
 def url(slug):
-    return f"{SITE_URL}/" if slug == "index" else f"{SITE_URL}/{slug}.html"
+    return f"{SITE_URL}/" if slug == "index" else f"{SITE_URL}/{slug}"
+
+
+def public(page):
+    """The version visitors get: links work from any address (/about, not about.html) and blank details are left out."""
+    def link(m):
+        path = re.sub(r"\.html(?=#|$)", "", m[2])
+        return f'{m[1]}="/{re.sub(r"^index(?=#|$)", "", path)}"'
+    page = re.sub(r'(href|src)="(?!https?:|mailto:|tel:|data:|#|/)([^"]+)"', link, page)
+    page = re.sub(r'<div><dt>\w+</dt><dd><span class="todo">.*?</div>\n?', "", page)
+    return re.sub(r'(<dl class="reach"[^>]*>)\s*</dl>', r"\1<div><dt>Contact details</dt><dd>Coming soon</dd></div></dl>", page)
 
 
 def schema():
@@ -169,11 +182,13 @@ def build():
     dist = ROOT / "dist"
     shutil.rmtree(dist, ignore_errors=True)
     dist.mkdir()
-    for f in [*ROOT.glob("*.html"), ROOT / "style.css", ROOT / "site.js", ROOT / "robots.txt", ROOT / "sitemap.xml"]:
+    for f in ROOT.glob("*.html"):
+        (dist / f.name).write_text(public(f.read_text()))
+    for f in [ROOT / "style.css", ROOT / "site.js", ROOT / "robots.txt", ROOT / "sitemap.xml"]:
         if f.exists():
             shutil.copy(f, dist)
     shutil.copytree(ROOT / "assets", dist / "assets")
-    print("upload the dist/ folder to publish")
+    print("dist/ is ready to publish")
     missing = [k for k, v in CONTACT.items() if not v]
     if not SITE_URL:
         print("SITE_URL is blank: no sitemap, canonical links, company data or link previews yet")
