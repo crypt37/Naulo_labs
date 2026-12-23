@@ -192,4 +192,7 @@ footer .brand svg{--mark:#4d6bab}
 .hero:not(.small) h1{font-size:clamp(52px,7.4vw,108px)}
 .woven{position:relative;min-height:clamp(300px,38vw,500px);border-radius:28px;overflow:hidden}
 .woven canvas{position:absolute;inset:0;width:100%;height:100%}
+.woven button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:inherit;background:none;cursor:pointer}
+.woven button:focus-visible{outline:3px solid var(--ink);outline-offset:-6px}
+@media (prefers-reduced-motion:reduce){.woven button{display:none}}
 .woven+div .big{margin-top:26px}.woven+div .big+p{margin-top:20px;color:var(--ink-2)}

@@ -2,7 +2,8 @@
 // Each load picks a new seed, so each visit gets a new pattern.
 {
 const COLORS=['#34416f','#fbf8f1','#ecd6a4','#7f9fce','#dba99b','#a9c3de',
-  '#232c52','#6b8bc0'];                                              // these two only appear with data-word
+  '#232c52','#6b8bc0',                                                 // data-word: letter edge, and what replaces navy around it
+  '#c08a35','#232c52','#3d63ad','#123f38','#23786b','#4c2352','#86498a'];// data-word: gold, then a dark and a mid thread each of blue, green, plum
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
@@ -27,8 +28,8 @@ function pattern(seed,rows){
   return out;
 }
 
-// data-word: stitches the word into the cloth. Only the letters are navy there, so the pattern can run right up to them.
-function stitch(word,cols,rows,bands){
+// data-word: maps the word onto the cloth: 1 inside a letter, 2 on its edge. The edge is the only navy outline there, so it stays readable.
+function stitch(word,cols,rows){
   const k=4,c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});c.width=cols*k;c.height=rows*k;
   const font=n=>g.font=`750 ${n}px "Anek Devanagari",sans-serif`;
   font(100);let m=g.measureText(word);const size=Math.min(76*cols*k/m.width,58*rows*k/(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent));
@@ -39,12 +40,12 @@ function stitch(word,cols,rows,bands){
     let a=0;for(let j=0;j<k;j++)for(let i=0;i<k;i++)a+=px[((y*k+j)*c.width+x*k+i)*4+3];
     ink[y*cols+x]=a>255*k*k/2;
   }
-  return bands.map((f,y)=>x=>ink[y*cols+x]?6:f(x)||7);
+  return ink.map((v,i)=>v&&!(ink[i-1]&&ink[i+1]&&ink[i-cols]&&ink[i+cols])?2:v);
 }
 
 function cloth(cv){
   const kind=cv.dataset.cloth,strip=kind==='strip',hero=kind==='hero',word=cv.dataset.word,g=cv.getContext('2d');
-  let seed=+cv.dataset.seed||Math.random()*2**32|0,W,H,S,cols,rows,bands,edge,row,col,raf=0,hot=new Map,prev=0;
+  let seed=+cv.dataset.seed||Math.random()*2**32|0,W,H,S,cols,rows,bands,edge,row,col,raf=0,hot=new Map,prev=0,plain,threads,own;
   const starts=y=>{ // first woven column of a row: stepped border on desktop, full width otherwise
     if(!edge||y>=rows-11)return 0;
     const t=y%24;return edge+Math.min(t,24-t);
@@ -72,8 +73,15 @@ function cloth(cv){
     if(row<rows||hot.size)go();
   }
   const go=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+  let turn=Math.random()*3|0;
+  const dress=()=>{ // the letters' own pattern: zigzags or diamonds small enough for the strokes, in the next colour family
+    const d=9+2*(++turn%3),c=[d,d+1,d,8],P=12,tri=v=>Math.min(v%P,P-v%P),dia=turn&1;
+    own=(x,y)=>c[((dia?tri(x)+tri(y):y+tri(x))/2|0)%4];
+  };
   function start(animate){
-    bands=pattern(seed,rows);if(word)bands=stitch(word,cols,rows,bands);row=col=0;hot.clear();warp();
+    bands=pattern(seed,rows);
+    if(word){dress();const ink=stitch(word,cols,rows);plain=bands.map(f=>x=>f(x)||7);bands=plain.map((f,y)=>x=>{const k=ink[y*cols+x];return k===2?6:k?own(x,y):f(x)});threads=[...ink.keys()].filter(i=>ink[i])}
+    row=col=0;hot.clear();warp();
     weave(animate?cols*rows*.4:1e9);                                   // never blank, even before the first frame
     if(row<rows)go();
   }
@@ -86,6 +94,29 @@ function cloth(cv){
   };
   fit();new ResizeObserver(fit).observe(cv);
   if(word)document.fonts.load('750 100px "Anek Devanagari"',word).then(()=>start(false)); // redraw once the Nepali font is in
+  if(word){ // the cloth stays put while the word is pulled out and woven back in, thread by thread, forever
+    let seen=false,paused=false,on=false,out=true,at=0,hold=2500,last=0,of;
+    const step=t=>{
+      if(!(on=seen&&!paused&&!still.matches))return;
+      const dt=Math.min(50,t-last);last=t;
+      if(of!==threads){of=threads;out=true;at=0;hold=2500}               // redrawn after a resize or font load
+      if(hold>0)hold-=dt;
+      else{
+        for(let n=Math.ceil(threads.length*dt/(out?1600:2800));n--&&at<threads.length;at++){
+          const x=threads[at]%cols,y=threads[at]/cols|0;cell(x,y,(out?plain:bands)[y](x));
+        }
+        if(at>=threads.length){
+          at=0;out=!out;hold=out?2500:200;
+          if(!out)dress();
+        }
+      }
+      requestAnimationFrame(step);
+    };
+    const play=()=>{if(!on&&seen&&!paused){on=true;last=performance.now();requestAnimationFrame(step)}};
+    new IntersectionObserver(([e])=>{seen=e.isIntersecting;play()}).observe(cv);
+    const b=cv.parentElement.querySelector('button');
+    b?.addEventListener('click',()=>{paused=!paused;b.title=b.ariaLabel=paused?'Play the weaving':'Pause the weaving';play()});
+  }
   if(!hero)return;
   const host=cv.parentElement;
   host.addEventListener('pointermove',e=>{
