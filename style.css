@@ -175,7 +175,7 @@ form .btn{justify-self:start}
 .reach div{padding-block:20px;border-top:2px solid var(--ink)}
 .reach dt{color:var(--ink-2)}
 .reach dd{font-size:24px;font-weight:650;overflow-wrap:anywhere}
-.todo{display:inline-block;padding:3px 10px 0;border:2px dashed var(--accent);border-radius:8px;color:var(--accent);font-size:17px}
+.todo{color:var(--accent);text-decoration:underline dashed 1.5px;text-underline-offset:5px} /* placeholder, local preview only */
 
 footer{background:var(--ink);color:#fff}
 footer canvas{display:block;width:100%;height:66px}
@@ -210,3 +210,54 @@ footer .brand svg{--mark:var(--accent)}
 .lost .lede{margin-top:12px}
 .lost .btns{margin:0}
 @media(prefers-reduced-motion:reduce){.loom .weave{display:none}}
+
+/* woven service icons */
+.patch{display:block;width:64px;height:auto}
+.caps.art li{grid-template-columns:64px 1fr;gap:4px 20px}
+.caps.art li>*{grid-column:2}
+.caps.art .patch{grid-column:1;grid-row:1/span 3}
+@media(min-width:900px){
+  .patch{width:88px}
+  .caps.art li{grid-template-columns:88px 1fr 1.25fr .62fr;gap:8px 40px;align-items:center;padding-block:24px}
+  .caps.art.two li{grid-template-columns:88px 1fr 1.6fr}
+  .caps.art li>*{grid-column:auto}
+  .caps.art .patch{grid-row:1}
+}
+
+/* app pictures */
+.show{display:grid;gap:clamp(18px,2.6vw,36px);margin-top:clamp(32px,4vw,56px);padding:clamp(20px,4vw,52px);border-radius:28px;overflow:hidden}
+.show.blue{background:var(--accent);padding-bottom:0}
+.show.sand{background:var(--sand)}
+.screen{width:100%;border-radius:14px;box-shadow:0 30px 54px -26px rgba(35,44,82,.65)}
+.show.blue .screen{border-radius:14px 14px 0 0}
+.show .phone{width:min(64%,250px);justify-self:center;margin-bottom:-90px}
+@media(min-width:800px){
+  .show{align-items:center}
+  .show.blue{grid-template-columns:1fr 250px;height:clamp(420px,46vw,580px);align-items:start}
+  .show.blue .phone{width:250px;margin:0}
+  .show.sand{grid-template-columns:1fr 1fr}
+}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:30px 40px}
+.feats li{display:block;padding:0;border:0}
+.feats h3{font-size:24px}
+.feats p{margin-top:8px}
+
+/* contact: the visitor's name on the loom */
+form{align-self:start}
+.reach+.woven{margin-top:36px;min-height:clamp(200px,24vw,300px)}
+@media(min-width:900px){ /* sits level with the name field, so people see it as they type */
+  .touch{display:flex;flex-direction:column}
+  .touch .woven{order:1}.touch .reach{order:2}
+}
+
+/* about: note and team */
+.letter .sign{display:grid;margin-top:32px;color:var(--ink-2)}
+.sign b{font-size:24px;color:var(--ink)}
+.sign>*{justify-self:start}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:40px clamp(24px,4vw,56px);margin-top:clamp(32px,4vw,56px)}
+.team h3{margin-top:20px;font-size:26px}
+.team p{margin-top:4px;color:var(--ink-2)}
+.frame{position:relative}
+.woven-frame{display:block;width:100%;height:auto}
+.frame img{position:absolute;left:14.3%;top:12.2%;width:71.4%;height:75.6%;object-fit:cover}
+@media(min-width:900px){.team{grid-template-columns:repeat(3,1fr)}}

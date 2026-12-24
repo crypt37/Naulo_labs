@@ -61,7 +61,8 @@ function stitch(word,cols,rows,wide=76,tall=58){
 }
 
 function cloth(cv){
-  const kind=cv.dataset.cloth,strip=kind==='strip',hero=kind==='hero',word=cv.dataset.word,hole=cv.dataset.hole,g=cv.getContext('2d');
+  const kind=cv.dataset.cloth,strip=kind==='strip',hero=kind==='hero',name=cv.dataset.name,hole=cv.dataset.hole,g=cv.getContext('2d');
+  let word=cv.dataset.word;
   let seed=+cv.dataset.seed||Math.random()*2**32|0,W,H,S,cols,rows,bands,edge,row,col,raf=0,hot=new Map,prev=0,plain,threads,own,gaps,roam=false;
   const starts=y=>{ // first woven column of a row: stepped border on desktop, full width otherwise
     if(!edge||y>=rows-11)return 0;
@@ -123,7 +124,7 @@ function cloth(cv){
   const fit=()=>{
     const w=cv.clientWidth,h=cv.clientHeight;if(!w||w===W&&h===H)return;
     const first=!W;W=w;H=h;const d=+cv.dataset.scale||Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
-    S=word?Math.max(3,Math.round(W/100)):hole?Math.max(5,Math.min(10,Math.round(W/160))):+cv.dataset.cell||(strip?6:innerWidth>900?8:7);cols=Math.ceil(W/S);rows=Math.ceil(H/S);
+    S=word?Math.max(3,Math.round(W/(name?130:100))):hole?Math.max(5,Math.min(10,Math.round(W/160))):+cv.dataset.cell||(strip?6:innerWidth>900?8:7);cols=Math.ceil(W/S);rows=Math.ceil(H/S);
     edge=hero&&innerWidth>900?Math.floor(cols*.55):0;
     start(first&&(hero||hole)&&!still.matches);
   };
@@ -138,11 +139,11 @@ function cloth(cv){
     b.addEventListener('click',()=>{paused=!paused;b.textContent=paused?'Play':'Pause';b.ariaLabel=b.textContent+' the weaving';play()});
   }
   if(word){ // the cloth stays put while the word is pulled out and woven back in, thread by thread, forever
-    let seen=false,paused=false,on=false,out=true,at=0,hold=2500,last=0,of;
+    let seen=false,paused=false,on=false,out=true,at=0,hold=2500,last=0,of,fresh=false;
     const step=t=>{
       if(!(on=seen&&!paused&&!still.matches))return;
       const dt=Math.min(50,t-last);last=t;
-      if(of!==threads){of=threads;out=true;at=0;hold=2500}               // redrawn after a resize or font load
+      if(of!==threads){of=threads;out=!fresh;at=0;hold=fresh?0:2500;fresh=false} // redrawn after a resize, font load or new name
       if(hold>0)hold-=dt;
       else{
         for(let n=Math.ceil(threads.length*dt/(out?1600:2800));n--&&at<threads.length;at++){
@@ -159,6 +160,14 @@ function cloth(cv){
     new IntersectionObserver(([e])=>{seen=e.isIntersecting;play()}).observe(cv);
     const b=cv.parentElement.querySelector('button');
     b?.addEventListener('click',()=>{paused=!paused;b.title=b.ariaLabel=paused?'Play the weaving':'Pause the weaving';play()});
+    if(name){ // weaves the visitor's first name as they type it. Drawn here only, never stored or sent
+      const field=document.getElementById(name),hello=word,first=()=>[...field.value.trim().split(/\s+/)[0]].slice(0,12).join('')||hello;let wait;
+      field.addEventListener('input',()=>{clearTimeout(wait);wait=setTimeout(()=>document.fonts.load('750 100px "Anek Devanagari"',first()).then(()=>{
+        if(first()===word)return;
+        word=first();W=0;fit();
+        if(on){fresh=true;for(const i of threads)cell(i%cols,i/cols|0,plain[i/cols|0](i%cols))}
+      }),350)});
+    }
   }
   if(!hero&&!hole)return;
   const host=cv.parentElement;

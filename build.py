@@ -9,15 +9,25 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
+from motifs import ART, patch, portrait
+
 NAME = "Naulo Labs"
 PADHAIHUB = "https://demo.lineacademy.edu.np/"
 AXIS = "https://axiswork.vercel.app/"
-# Fill these in before publishing. Blank ones show as dashed reminders locally and are left out of dist/
+# Fill these in before publishing. Blank ones show as dashed placeholders locally and are left out of dist/
 CONTACT = {"Email": "", "Phone": "", "Office": ""}
+WHATSAPP = ""  # with country code, e.g. +977 followed by the number
 SITE_URL = ""  # e.g. https://naulolabs.com.np (no trailing slash), once the domain is live
 if not SITE_URL and os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"):
     SITE_URL = "https://" + os.environ["VERCEL_PROJECT_PRODUCTION_URL"]  # Vercel fills in the live domain
-PERSON = {"Name": "", "Title": ""}  # used on the business card and email signature
+PERSON = {"Name": "", "Title": ""}  # used on the business card and email signature, and signs the note below
+NOTE = ""  # the note on the About page. Leave an empty line between paragraphs
+# People on the About page. Photo is a file in assets/, e.g. "assets/name.jpg" (portrait shape works best)
+TEAM = [
+    {"name": "", "role": "", "photo": ""},
+    {"name": "", "role": "", "photo": ""},
+    {"name": "", "role": "", "photo": ""},
+]
 
 NAV = [("services", "Services"), ("apps", "Our apps"), ("about", "About"), ("faq", "FAQ")]
 ROOT = Path(__file__).parent
@@ -44,18 +54,68 @@ def icon(name):
     return f'<svg class="ic" aria-hidden="true"><use href="#{name}"/></svg>'
 
 
-def contact_rows():
+def todo(text):
+    return f'<span class="todo">{text}</span>'
+
+
+def contact_rows(draft):
     rows = []
-    for label, value in CONTACT.items():
+    sample = {"Email": "you@example.com", "Phone": "Your phone number", "WhatsApp": "Your WhatsApp number", "Office": "Your street and city"}
+    details = {"Email": CONTACT["Email"], "Phone": CONTACT["Phone"], "WhatsApp": WHATSAPP, "Office": CONTACT["Office"]}
+    for label, value in details.items():
         v = escape(value)
         if not value:
-            v = f'<span class="todo">Add {label.lower()} in build.py</span>'
+            if not draft:
+                continue
+            v = todo(sample[label])
+        elif label == "WhatsApp":
+            v = f'<a href="https://wa.me/{re.sub(r"[^0-9]", "", value)}">{v}</a>'
         elif label == "Email":
             v = f'<a href="mailto:{v}">{v}</a>'
         elif label == "Phone":
             v = f'<a href="tel:{re.sub(r"[^+0-9]", "", value)}">{v}</a>'
         rows.append(f"<div><dt>{label}</dt><dd>{v}</dd></div>")
-    return "\n".join(rows)
+    return "\n".join(rows) or "<div><dt>Contact details</dt><dd>Coming soon</dd></div>"
+
+
+def note(draft):
+    """The signed note on the About page. Left out of dist/ until it is written."""
+    if not NOTE and not draft:
+        return ""
+    if NOTE:
+        text = "".join(f'<p class="big">{escape(p)}</p>' for p in NOTE.strip().split("\n\n"))
+    else:
+        text = (f'<p class="big">{todo("Your note goes here. Write three or four lines the way you would say them out loud.")}</p>'
+                f'<p class="big">{todo("You could cover why you started, what you enjoy building, and what people can expect from you.")}</p>')
+    name = escape(PERSON["Name"]) or (todo("Your name") if draft else "")
+    title = escape(PERSON["Title"]) or (todo("Your title") if draft else "")
+    sign = f'<p class="sign"><b>{name}</b>{title}</p>' if name else ""
+    return f'''<section class="mist">
+  <div class="wrap split">
+    <h2>Why we started</h2>
+    <div class="letter">{text}{sign}</div>
+  </div>
+</section>'''
+
+
+def team(draft):
+    """People on the About page, each in a woven frame. Anyone without a name is left out of dist/."""
+    people = []
+    for i, p in enumerate(TEAM):
+        if not p["name"] and not draft:
+            continue
+        photo = f'<img src="{escape(p["photo"])}" alt="{escape(p["name"])}" loading="lazy">' if p["photo"] else ""
+        name = escape(p["name"]) or todo("Full name")
+        role = escape(p["role"]) or (todo("What they do") if draft else "")
+        people.append(f'<li><div class="frame">{portrait(i)}{photo}</div><h3>{name}</h3><p>{role}</p></li>')
+    if not people:
+        return ""
+    return f'''<section>
+  <div class="wrap">
+    <h2>Meet the team</h2>
+    <ul class="team">{"".join(people)}</ul>
+  </div>
+</section>'''
 
 
 def url(slug):
@@ -63,13 +123,11 @@ def url(slug):
 
 
 def public(page):
-    """The version visitors get: links work from any address (/about, not about.html) and blank details are left out."""
+    """The version visitors get: links work from any address (/about, not about.html)."""
     def link(m):
         path = re.sub(r"\.html(?=#|$)", "", m[2])
         return f'{m[1]}="/{re.sub(r"^index(?=#|$)", "", path)}"'
-    page = re.sub(r'(href|src)="(?!https?:|mailto:|tel:|data:|#|/)([^"]+)"', link, page)
-    page = re.sub(r'<div><dt>\w+</dt><dd><span class="todo">.*?</div>\n?', "", page)
-    return re.sub(r'(<dl class="reach"[^>]*>)\s*</dl>', r"\1<div><dt>Contact details</dt><dd>Coming soon</dd></div></dl>", page)
+    return re.sub(r'(href|src)="(?!https?:|mailto:|tel:|data:|#|/)([^"]+)"', link, page)
 
 
 def schema():
@@ -132,6 +190,7 @@ def page(slug, title, desc, body):
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   {MARK}
   <symbol id="go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <pattern id="weft" width="2" height="2" patternUnits="userSpaceOnUse"><path fill="#232c52" fill-opacity=".16" d="M0 .87H2V1H0ZM0 1.87H2V2H0Z"/><path fill="#fff" fill-opacity=".22" d="M0 .12H1V.3H0ZM1 1.12H2V1.3H1Z"/></pattern>
 </svg>
 <a class="hide" href="#main">Skip to content</a>
 <header>
@@ -163,13 +222,22 @@ def page(slug, title, desc, body):
 
 
 def build():
-    values = {"PADHAIHUB": PADHAIHUB, "AXIS": AXIS, "EMAIL": escape(CONTACT["Email"]),
-              "CONTACT_ROWS": contact_rows(), "GO": icon("go")}
-    for src in sorted((ROOT / "src").glob("*.html")):
-        title, desc, body = src.read_text().split("\n", 2)
-        body = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m[1]], body)
-        (ROOT / src.name).write_text(page(src.stem, title, desc, body))
-        print("built", src.name)
+    # dist/ holds only what visitors should get. Never upload the whole project: it has private notes.
+    dist = ROOT / "dist"
+    shutil.rmtree(dist, ignore_errors=True)
+    dist.mkdir()
+    for draft in (True, False):  # the draft goes in the project folder with placeholders showing, the real one in dist/
+        values = {"PADHAIHUB": PADHAIHUB, "AXIS": AXIS, "EMAIL": escape(CONTACT["Email"]), "GO": icon("go"),
+                  "CONTACT_ROWS": contact_rows(draft), "NOTE": note(draft), "TEAM": team(draft),
+                  **{f"PATCH_{k}": patch(k) for k in ART}}
+        for src in sorted((ROOT / "src").glob("*.html")):
+            title, desc, body = src.read_text().split("\n", 2)
+            html = page(src.stem, title, desc, re.sub(r"\{\{(\w+)\}\}", lambda m: values[m[1]], body))
+            if draft:
+                (ROOT / src.name).write_text(html)
+            else:
+                (dist / src.name).write_text(public(html))
+                print("built", src.name)
     slugs = [f.stem for f in sorted((ROOT / "src").glob("*.html")) if f.stem != "404"]
     robots = "User-agent: *\nAllow: /\n"
     if SITE_URL:
@@ -177,12 +245,6 @@ def build():
         urls = "".join(f"  <url><loc>{url(s)}</loc></url>\n" for s in slugs)
         (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
     (ROOT / "robots.txt").write_text(robots)
-    # dist/ holds only what visitors should get. Never upload the whole project: it has private notes.
-    dist = ROOT / "dist"
-    shutil.rmtree(dist, ignore_errors=True)
-    dist.mkdir()
-    for f in ROOT.glob("*.html"):
-        (dist / f.name).write_text(public(f.read_text()))
     for f in [ROOT / "style.css", ROOT / "site.js", ROOT / "robots.txt", ROOT / "sitemap.xml"]:
         if f.exists():
             shutil.copy(f, dist)
